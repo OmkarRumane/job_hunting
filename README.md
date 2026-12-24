@@ -11,6 +11,8 @@ A twice-daily job search workflow run by Claude agents. You approve every applic
 5. You approve a shortlist.
 6. Approved jobs are applied to and logged.
 
+Each run also updates application statuses from Gmail (read-only) and the job sites' status pages. Connect Gmail in the Claude app to enable this.
+
 ## Setup
 
 1. Create `private/resume/`, `private/shortlists/` and `private/logs/`.
@@ -19,6 +21,10 @@ A twice-daily job search workflow run by Claude agents. You approve every applic
 4. Schedule `prompts/daily-run.md` twice a day in the Claude app.
 
 The PC and the Claude app must be on at run time.
+
+## Dashboard
+
+Run `python dashboard.py`, then open `private/dashboard.html`. Each daily run refreshes it.
 
 ## Privacy
 

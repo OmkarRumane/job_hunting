@@ -1,0 +1,8 @@
+# Personal data: never commit
+private/
+*.pdf
+*.docx
+*.doc
+*.xlsx
+.env
+.env.*

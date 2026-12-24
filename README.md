@@ -1,0 +1,29 @@
+# job_hunting
+
+A twice-daily job search workflow run by Claude agents. You approve every application.
+
+## How a run works
+
+1. Search job sites for roles matching your search rules.
+2. Filter duplicates, already-seen jobs, poor fits and likely scams.
+3. Score each job 0-100 against your resume.
+4. Draft form answers for good matches. Nothing is invented.
+5. You approve a shortlist.
+6. Approved jobs are applied to and logged.
+
+## Setup
+
+1. Create `private/resume/`, `private/shortlists/` and `private/logs/`.
+2. Put your resume in `private/resume/`.
+3. Copy the files in `templates/` into `private/`, drop `.example` from the names, and fill them in.
+4. Schedule `prompts/daily-run.md` twice a day in the Claude app.
+
+The PC and the Claude app must be on at run time.
+
+## Privacy
+
+Everything personal lives in `private/`, which Git ignores. Run `git status` before every commit.
+
+## Manual applications
+
+Applications on Indeed are left to you.

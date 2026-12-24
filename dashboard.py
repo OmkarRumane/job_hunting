@@ -27,7 +27,9 @@ ul{margin:0;padding-left:18px}li{margin:4px 0}
 .cols{display:flex;gap:2px;align-items:flex-end;height:150px}.col{flex:1;text-align:center;font-size:11px;color:var(--muted)}
 .col i{display:block;margin:2px auto;width:70%;max-width:24px;background:var(--bar);border-radius:4px 4px 0 0}
 table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-a{color:inherit}input,select{font:inherit;padding:6px 8px;margin:0 8px 12px 0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+a{color:inherit}button{font:inherit;font-size:12px;padding:4px 8px;margin:2px 4px 2px 0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;max-width:90%}
+input,select{font:inherit;padding:6px 8px;margin:0 8px 12px 0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
 """
 
 SCRIPT = """
@@ -35,6 +37,13 @@ const q=document.getElementById('q'),s=document.getElementById('s'),rows=[...doc
 function filter(){let n=0;for(const r of rows){const ok=(!s.value||r.dataset.s===s.value)&&r.textContent.toLowerCase().includes(q.value.toLowerCase());r.hidden=!ok;n+=ok}
 document.getElementById('n').textContent=n+' of '+rows.length+' jobs'}
 q.oninput=s.onchange=filter;filter();
+const toast=document.getElementById('toast');let timer;
+function say(label,message){toast.textContent=label;const box=document.createElement('input');box.readOnly=true;box.value=message;box.setAttribute('aria-label','Message to copy');
+box.style.cssText='display:block;width:70vw;max-width:640px;margin:6px 0 0';toast.append(box);toast.hidden=false;box.select();clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,15000);return box}
+function legacyCopy(box){box.select();try{return document.execCommand('copy')}catch{return false}}
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-msg]');if(!b)return;const m=b.dataset.msg,done='Copied. Paste it into the Claude chat.';
+try{await navigator.clipboard.writeText(m);say(done,m)}
+catch{const box=say('Select and copy this, then paste it into the Claude chat.',m);if(legacyCopy(box))toast.firstChild.textContent=done}});
 """
 
 
@@ -103,6 +112,14 @@ def last_run():
     return f"{max(stamps):%d %b, %H:%M}" if stamps else "no run yet"
 
 
+def buttons(row, choices):
+    job = f'{row.get("title", "")} at {row.get("company", "")}'
+    if row.get("url"):
+        job += f' ({row["url"]})'
+    messages = {"Apply": "Apply to", "Tailor resume": "Tailor my resume for", "Skip": "Skip"}
+    return "".join(f'<button type="button" data-msg="{escape(f"{messages[c]} {job}")}">{c}</button>' for c in choices)
+
+
 def actions(waiting, blocked, due, interviews):
     groups = [
         ("Approve or skip", waiting, "score", "Score"),
@@ -114,7 +131,12 @@ def actions(waiting, blocked, due, interviews):
     for name, items, key, header in groups:
         if items:
             rows = [[escape(r.get("company", "")), link(r), escape(r.get(key, ""))] for r in items]
-            html += f"<h3>{name} ({len(items)})</h3>" + table(["Company", "Role", header], rows, "")
+            headers = ["Company", "Role", header]
+            choices = {"score": ["Apply", "Tailor resume", "Skip"], "notes": ["Tailor resume", "Skip"]}.get(key)
+            if choices:
+                headers.append("Actions")
+                rows = [cells + [buttons(r, choices)] for cells, r in zip(rows, items)]
+            html += f"<h3>{name} ({len(items)})</h3>" + table(headers, rows, "")
     return html or '<div class="muted">Nothing needs you right now.</div>'
 
 
@@ -206,7 +228,7 @@ def build(rows):
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Job hunt progress</title><style>{CSS}</style></head><body>
 <h1>Job hunt progress</h1><div class="muted">Updated {datetime.now():%d %b %Y, %H:%M} - last search run: {last_run()}</div>
 <div class="tiles">{tile_html}</div>
-<section><h2>What needs you</h2>{actions(waiting, blocked, due, interviews)}</section>
+<section><h2>What needs you</h2><p class="muted">Buttons copy a message. Paste it into the Claude chat.</p>{actions(waiting, blocked, due, interviews)}</section>
 <section><h2>Insights</h2><ul>{insight_html}</ul></section>
 <div class="two">
 <section><h2>Pipeline</h2>{funnel}</section>
@@ -219,6 +241,7 @@ def build(rows):
 <section id="jobs"><h2>All jobs</h2><input id="q" type="search" placeholder="Search company, role, place" aria-label="Search jobs">
 <select id="s" aria-label="Status"><option value="">All statuses</option>{options}</select><span id="n" class="muted"></span>
 <table><thead><tr><th>Found</th><th>Company</th><th>Role</th><th>Location</th><th>Site</th><th>Score</th><th>Status</th><th>Next step</th></tr></thead><tbody>{all_rows}</tbody></table></section>
+<div id="toast" role="status" hidden></div>
 <script>{SCRIPT}</script></body></html>"""
 
 

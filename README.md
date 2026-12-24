@@ -28,7 +28,7 @@ The PC and the Claude app must be on at run time.
 
 ## Dashboard
 
-Run `python dashboard.py`, then open `private/dashboard.html`. Each daily run refreshes it.
+Run `python dashboard.py`, then open `private/dashboard.html`. Each daily run refreshes it. The Apply, Tailor resume and Skip buttons copy a message for you to paste into the Claude chat.
 
 ## Privacy
 

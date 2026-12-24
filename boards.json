@@ -1,0 +1,5 @@
+{
+  "greenhouse": ["earnin", "sumologic", "yipitdata", "lynxanalytics", "groww", "druva", "rubrik", "databricks", "mongodb", "elastic", "gitlab", "samsara", "okta", "twilio", "observeai", "sigmoid", "slice"],
+  "lever": ["jobgether", "weekdayworks", "paytm", "meesho", "cred", "mindtickle", "freshworks", "zeta", "fampay", "porter"],
+  "ashby": ["iterable", "poshmark", "parspec", "atlan", "sarvam", "composio", "notion", "supabase", "posthog", "clickhouse", "confluent"]
+}

@@ -15,7 +15,7 @@ Change `status` only on clear evidence: confirmation -> applied, recruiter conta
 
 ## Search and apply
 
-1. Search every source in the search rules. Stop on any security check.
+1. Run `python fetch_jobs.py` and review `private/candidates.json`: live Greenhouse, Lever and Ashby listings, pre-filtered by title, place and experience. Then search the other sources in the search rules. Before recording a job found by web search, open it and confirm it is still accepting applications. Stop on any security check. Record sources not searched and boards not read in the log.
 2. Drop jobs whose URL, or company and title, are already in the tracker.
 3. Apply the skip rules and score the rest 0-100 against the resume, with a one-line reason.
 4. Add new jobs to `private/tracker.csv` with status `found`. Write the shortlist to `private/shortlists/YYYY-MM-DD-HHMM.md` with draft form answers.

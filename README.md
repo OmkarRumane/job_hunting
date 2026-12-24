@@ -26,6 +26,10 @@ Ask for a resume tailored to any job on a shortlist. It rewords and reorders wha
 
 The PC and the Claude app must be on at run time.
 
+## Job boards
+
+`python fetch_jobs.py` reads open roles from the companies in `boards.json`. Add a company by its board name, for example `acme` in `jobs.lever.co/acme`. Each daily run uses it.
+
 ## Dashboard
 
 Run `python dashboard.py`, then open `private/dashboard.html`. Each daily run refreshes it. The Apply, Tailor resume and Skip buttons copy a message for you to paste into the Claude chat.

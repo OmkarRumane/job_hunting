@@ -13,9 +13,13 @@ A twice-daily job search workflow run by Claude agents. You approve every applic
 
 Each run also updates application statuses from Gmail (read-only) and the job sites' status pages. Connect Gmail in the Claude app to enable this.
 
+## Tailored resumes
+
+Ask for a resume tailored to any job on a shortlist. It rewords and reorders what you have, never adds experience, and shows you a preview with the changes. It is used only after you approve it. No API key is needed.
+
 ## Setup
 
-1. Create `private/resume/`, `private/shortlists/` and `private/logs/`.
+1. Run `pip install python-docx`, then create `private/resume/`, `private/shortlists/` and `private/logs/`.
 2. Put your resume in `private/resume/`.
 3. Copy the files in `templates/` into `private/`, drop `.example` from the names, and fill them in.
 4. Schedule `prompts/daily-run.md` twice a day in the Claude app.

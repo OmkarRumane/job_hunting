@@ -12,7 +12,7 @@ TARGET = ROOT / "private" / "candidates.json"
 
 ROLE = re.compile(r"machine learning|\bML\b|\bAI\b|data (engineer|analyst|scientist)|analytics engineer", re.I)
 SENIOR = re.compile(r"\b(senior|sr|staff|lead|principal|manager|director|head|architect|intern|III|IV)\b", re.I)
-INDIA = re.compile(r"(?i:india|bengaluru|bangalore|pune|hyderabad|mumbai|gurgaon|gurugram|noida|chennai|delhi)|\bIN\b")
+INDIA = re.compile(r"(?i:india|bengaluru|bangalore|pune|indore|hyderabad|mumbai|gurgaon|gurugram|noida|chennai|delhi)|\bIN\b")
 ANYWHERE = re.compile(r"anywhere|worldwide|global|\bAPAC\b", re.I)
 YEARS = re.compile(r"(\d{1,2})\s*(?:\+|-|to|\u2013)?\s*\d{0,2}\s*\+?\s*(?:years|yrs)[^.]{0,60}?(?:experience|exp\b|hands|industry|professional|working|building)", re.I)
 

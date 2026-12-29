@@ -7,7 +7,7 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "private" / "tracker.csv"
+SOURCE = Path(sys.argv[1]) if __name__ == "__main__" and len(sys.argv) > 1 else ROOT / "private" / "tracker.csv"
 TARGET = SOURCE.with_name("dashboard.html")
 DAYS = 14
 FOLLOW_UP_DAYS = 7
@@ -117,7 +117,7 @@ def buttons(row, choices):
     if row.get("url"):
         job += f' ({row["url"]})'
     messages = {"Apply": "Apply to", "Tailor resume": "Tailor my resume for", "Skip": "Skip"}
-    return "".join(f'<button type="button" data-msg="{escape(f"{messages[c]} {job}")}">{c}</button>' for c in choices)
+    return "".join(f'<button type="button" data-url="{escape(row.get("url", ""))}" data-msg="{escape(f"{messages[c]} {job}")}">{c}</button>' for c in choices)
 
 
 def actions(waiting, blocked, due, interviews):
@@ -245,5 +245,6 @@ def build(rows):
 <script>{SCRIPT}</script></body></html>"""
 
 
-TARGET.write_text(build(load()), encoding="utf-8")
-print(TARGET)
+if __name__ == "__main__":
+    TARGET.write_text(build(load()), encoding="utf-8")
+    print(TARGET)

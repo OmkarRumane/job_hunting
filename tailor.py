@@ -17,6 +17,7 @@ HEADING = re.compile(r"^(professional )?(summary|profile|objective|experience|wo
 PRIVATE_TEXT = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|(?:https?://|www\.)\S+|(?:linkedin|github)\.com/\S+|\+?\d[\d ()-]{8,}\d")
 ICON = re.compile(r"(^|\| )[A-Za-z#] (?=\+?\d{8}|\S+@)")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 PROVIDERS = {
     "gemini": {"label": "Gemini", "key": "GEMINI_API_KEY", "model": "GEMINI_MODEL", "default": "gemini-3.8-flash"},
@@ -196,12 +197,60 @@ def tailor(url, provider, job_text):
     if not blocks:
         raise TailorError("The reply had no resume text. Try again.")
     known = set(NUMBER.findall(body))
-    unknown = sorted({n for _, text in blocks for n in NUMBER.findall(text)} - known)
     name = slug(row)
-    OUT.mkdir(parents=True, exist_ok=True)
-    write_docx(OUT / f"{name}-DRAFT.docx", header, blocks)
-    (OUT / f"{name}-preview.html").write_text(preview(header, blocks, changes, unmet, unknown, model), encoding="utf-8")
+    save_draft(name, {"header": header, "blocks": blocks, "changes": changes, "unmet": unmet,
+                      "known": sorted(known), "model": model, "edited": False})
     return name
+
+
+def save_draft(name, draft):
+    OUT.mkdir(parents=True, exist_ok=True)
+    blocks = draft["blocks"]
+    unknown = sorted({n for _, text in blocks for n in NUMBER.findall(text)} - set(draft["known"]))
+    write_docx(OUT / f"{name}-DRAFT.docx", draft["header"], blocks)
+    (OUT / f"{name}-preview.html").write_text(
+        preview(draft["header"], blocks, draft["changes"], draft["unmet"], unknown, draft["model"], draft["edited"]),
+        encoding="utf-8")
+    (OUT / f"{name}-draft.json").write_text(json.dumps(draft), encoding="utf-8")
+
+
+def load_draft(url):
+    name = slug(job(url))
+    path = OUT / f"{name}-draft.json"
+    if not path.exists():
+        raise TailorError("There is no draft to edit. Create one first.")
+    return name, json.loads(path.read_text(encoding="utf-8"))
+
+
+def to_text(blocks):
+    """The draft as editable text: ## section, ### role or project, - bullet, anything else a paragraph."""
+    marks = {"h": "## ", "s": "### ", "b": "- ", "p": ""}
+    return "\n".join(("\n" if kind == "h" else "") + marks.get(kind, "") + text for kind, text in blocks).strip()
+
+
+def from_text(text):
+    blocks = []
+    for line in text.splitlines():
+        line = line.strip()
+        kind, value = "p", line
+        for mark, found in (("###", "s"), ("##", "h"), ("- ", "b")):
+            if line.startswith(mark):
+                kind, value = found, line[len(mark):].strip()
+                break
+        if value:
+            blocks.append((kind, value))
+    return blocks
+
+
+def edit(url, header_text, body_text):
+    name, draft = load_draft(url)
+    header_text, body_text = (CONTROL.sub("", t) for t in (header_text, body_text))
+    header = [line.strip() for line in header_text.splitlines() if line.strip()]
+    blocks = from_text(body_text)
+    if not header or not blocks:
+        raise TailorError("The name and the resume text cannot be empty.")
+    if header != draft["header"] or blocks != [tuple(b) for b in draft["blocks"]]:
+        save_draft(name, {**draft, "header": header, "blocks": blocks, "edited": True})
 
 
 def write_docx(path, header, blocks):
@@ -238,7 +287,7 @@ def write_docx(path, header, blocks):
     document.save(path)
 
 
-def preview(header, blocks, changes, unmet, unknown, model):
+def preview(header, blocks, changes, unmet, unknown, model, edited=False):
     e = html.escape
     tags = {"h": "h2", "s": "h3", "b": "li", "p": "p"}
     body = "".join(f"<{tags.get(k, 'p')}>{e(t)}</{tags.get(k, 'p')}>" for k, t in blocks)
@@ -247,9 +296,10 @@ def preview(header, blocks, changes, unmet, unknown, model):
     warning = (f"<p class='warn'><b>Check these numbers, they are not in your resume:</b> {e(', '.join(unknown))}</p>"
                if unknown else "")
     contact = "<br>".join(e(line) for line in header[1:])
-    return (f"<p class='muted'>Written by {e(model)}. Read every line before approving.</p>{warning}"
+    by = f"Written by {e(model)}{', then edited by you' if edited else ''}."
+    return (f"<p class='muted'>{by} Read every line before approving.</p>{warning}"
             f"<article><h1>{e(header[0])}</h1><p class='center'>{contact}</p>{body}</article>"
-            f"<h2>What changed</h2><table><tr><th>Before</th><th>After</th></tr>{table}</table>"
+            f"<h2>What {e(model)} changed</h2><table><tr><th>Before</th><th>After</th></tr>{table}</table>"
             f"<h2>Requirements you do not meet</h2><ul>{missing}</ul>")
 
 
@@ -259,11 +309,12 @@ def approve(url):
     if not draft.exists():
         raise TailorError("There is no draft to approve.")
     draft.replace(OUT / f"{name}.docx")
+    (OUT / f"{name}-draft.json").unlink(missing_ok=True)
     update_row(url, resume_used=f"{name}.docx")
     return f"{name}.docx"
 
 
 def reject(url):
     name = slug(job(url))
-    for leftover in (OUT / f"{name}-DRAFT.docx", OUT / f"{name}-preview.html"):
+    for leftover in (OUT / f"{name}-DRAFT.docx", OUT / f"{name}-preview.html", OUT / f"{name}-draft.json"):
         leftover.unlink(missing_ok=True)

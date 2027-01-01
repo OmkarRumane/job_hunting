@@ -25,7 +25,7 @@ In the Claude chat this needs no API key. You can also do it in the local app wi
 python app.py
 ```
 
-This opens the dashboard at `http://localhost:8765`. Tailor resume opens a form: check the job description (paste it if empty), pick Gemini or Claude, read the draft, then approve or reject it. Approving saves a `.docx` in `private/resume/tailored/`; nothing is sent to the employer.
+This opens the dashboard at `http://localhost:8765`. Tailor resume opens a form: check the job description (paste it if empty), pick Gemini or Claude, read the draft, edit it if you want, then approve or reject it. Approving saves a `.docx` in `private/resume/tailored/`; nothing is sent to the employer.
 
 ### Add your own key
 

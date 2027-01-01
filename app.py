@@ -47,11 +47,19 @@ On Gemini's free tier Google may use what you send to improve its products.</p>
 def review(url):
     row = tailor.job(url)
     content = (tailor.OUT / f"{tailor.slug(row)}-preview.html").read_text(encoding="utf-8")
-    actions = "".join(
-        f'<form class="inline" method="post" action="/{action}">{hidden(url)}<button type="submit">{label}</button></form>'
-        for action, label in (("approve", "Approve this resume"), ("reject", "Reject and delete draft")))
-    again = f'<a href="/tailor?url={quote(url, safe="")}">Try again</a>'
-    return page(f"Draft: {row['title']} at {row['company']}", f"{content}<p>{actions} {again}</p>")
+    _, draft = tailor.load_draft(url)
+    # A textarea drops one leading newline, so the added one keeps the text unchanged.
+    editor = f"""<h2>Edit</h2>
+<p class="muted">Start a line with ## for a section, ### for a role or project, or - for a bullet. Delete a line to remove it.</p>
+<form method="post" action="/save">{hidden(url)}
+<p><label>Name and contact lines<br><textarea name="header" required style="min-height:90px">
+{html.escape(chr(10).join(draft["header"]))}</textarea></label></p>
+<p><label>Resume<br><textarea name="body" required style="min-height:420px">
+{html.escape(tailor.to_text(draft["blocks"]))}</textarea></label></p>
+<button type="submit">Save changes</button> <button type="submit" formaction="/approve">Approve this resume</button></form>"""
+    reject = f'<form class="inline" method="post" action="/reject">{hidden(url)}<button type="submit">Reject and delete draft</button></form>'
+    again = f'<a href="/tailor?url={quote(url, safe="")}">Try again (replaces this draft)</a>'
+    return page(f"Draft: {row['title']} at {row['company']}", f"{content}{editor}<p>{reject} {again}</p>")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -113,7 +121,11 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(tailor_form(url, form.get("job", ""), str(error)))
                     return
                 self.redirect(f"/review?url={quote(url, safe='')}")
+            elif self.path == "/save":
+                tailor.edit(url, form.get("header", ""), form.get("body", ""))
+                self.redirect(f"/review?url={quote(url, safe='')}")
             elif self.path == "/approve":
+                tailor.edit(url, form.get("header", ""), form.get("body", ""))
                 name = tailor.approve(url)
                 self.reply(page("Resume approved", f"<p>Saved as private/resume/tailored/{html.escape(name)}. "
                                                    "It has not been sent anywhere.</p>"))

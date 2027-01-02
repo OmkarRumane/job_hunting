@@ -11,7 +11,7 @@ ROOT = Path(__file__).parent
 TARGET = ROOT / "private" / "candidates.json"
 
 ROLE = re.compile(r"machine learning|\bML\b|\bAI\b|data (engineer|analyst|scientist)|analytics engineer", re.I)
-SENIOR = re.compile(r"\b(senior|sr|staff|lead|principal|manager|director|head|architect|intern|III|IV)\b", re.I)
+SENIOR = re.compile(r"\b(staff|lead|principal|manager|director|head|architect|intern|III|IV)\b", re.I)
 INDIA = re.compile(r"(?i:india|bengaluru|bangalore|pune|indore|hyderabad|mumbai|gurgaon|gurugram|noida|chennai|delhi)|\bIN\b")
 ANYWHERE = re.compile(r"anywhere|worldwide|global|\bAPAC\b", re.I)
 YEARS = re.compile(r"(\d{1,2})\s*(?:\+|-|to|\u2013)?\s*\d{0,2}\s*\+?\s*(?:years|yrs)[^.]{0,60}?(?:experience|exp\b|hands|industry|professional|working|building)", re.I)
@@ -54,7 +54,7 @@ def read(board):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--max-years", type=int, default=3, help="drop roles asking for more experience")
+    parser.add_argument("--max-years", type=int, default=5, help="drop roles asking for more experience")
     limit = parser.parse_args().max_years
 
     boards = json.loads((ROOT / "boards.json").read_text(encoding="utf-8"))
